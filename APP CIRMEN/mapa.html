@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa - Lauro de Freitas</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+
+
+    <!-- Menu Toggle -->
+    <input type="checkbox" id="menu-toggle">
+    <label for="menu-toggle" class="menu-btn"> 
+        <span></span>
+        <span></span>
+        <span></span>
+    </label>
+
+    <!-- Slide Menu -->
+    <div class="slide-menu">
+        <ul>
+            <li><a href="index.html"><button><h4>Inicio</h4></button></a></li>
+            <li><a href="Sobre.html"><button><h4>Sobre</h4></button></a></li>
+            <li><a href="mapa.html"><button><h4>Mapa</h4></button></a></li>
+            <li><a href="chat.html"><button><h4>Reclamações</h4></button></a></li>
+        </ul>
+    </div>
+
+    <!-- Overlay do menu -->
+    <div class="overlay"></div>
+
+    <!-- ===== CONTEÚDO DO MAPA ===== -->
+    <div class="mapa-container">
+        <!-- Cabeçalho do mapa -->
+        <div class="mapa-header">
+            <h1>🗺️ Mapa de Rotas - Lauro de Freitas</h1>
+            <p class="subtitulo">Clique nos marcadores para ver horários e linhas disponíveis</p>
+        </div>
+
+        <!-- Barra de pesquisa -->
+        <div class="mapa-controls">
+            <div class="search-box">
+                <input type="text" id="search-input" placeholder="🔍 Buscar ponto, rua ou bairro..." oninput="buscarLocal()">
+                <button onclick="buscarLocal()" class="search-btn">Buscar</button>
+            </div>
+            <div class="view-toggle">
+                <button id="btn-mapa" class="view-btn ativo" onclick="trocarMapa('mapa')">🗺️ Mapa</button>
+                <button id="btn-satelite" class="view-btn" onclick="trocarMapa('satelite')">🛰️ Satélite</button>
+            </div>
+        </div>
+
+        <!-- Mapa -->
+        <div id="map"></div>
+
+        <!-- Painel de rotas -->
+        <div class="painel-rotas">
+            <div class="painel-header" onclick="togglePainel()">
+                <h3>Linhas Disponíveis</h3>
+                <span class="seta-painel" id="seta-painel">▼</span>
+            </div>
+            <div class="painel-conteudo" id="painel-conteudo">
+                <!-- Rotas serão inseridas via JS -->
+            </div>
+        </div>
+    </div>
+
+<script>
+    // ============================================================
+    //  DADOS DOS PONTOS DE ÔNIBUS E ROTAS - LAURO DE FREITAS - BA
+    // ============================================================
+
+    const pontosOnibus = [
+        {
+            id: 1,
+            nome: "Terminal Rodoviário Lauro de Freitas",
+            lat: -12.8956,
+            lng: -38.3258,
+            endereco: "Av. Santos Dumont, s/n - Centro",
+            linhas: ["834", "872", "873", "879", "880", "001", "002", "003"],
+            horarios: {
+                "834": ["05:00", "05:30", "06:00", "06:30", "07:00", "07:30", "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00", "20:30", "21:00", "21:30", "22:00"],
+                "872": ["05:10", "05:50", "06:30", "07:10", "07:50", "08:30", "09:10", "09:50", "10:30", "11:10", "11:50", "12:30", "13:10", "13:50", "14:30", "15:10", "15:50", "16:30", "17:10", "17:50", "18:30", "19:10", "19:50", "20:30"],
+                "873": ["05:15", "05:45", "06:15", "06:45", "07:15", "07:45", "08:15", "08:45", "09:15", "09:45", "10:15", "10:45", "11:15", "11:45", "12:15", "12:45", "13:15", "13:45", "14:15", "14:45", "15:15", "15:45", "16:15", "16:45", "17:15", "17:45", "18:15", "18:45", "19:15", "19:45"],
+                "001": ["05:00", "06:00", "07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00", "21:00", "22:00", "23:00"],
+                "002": ["05:30", "06:30", "07:30", "08:30", "09:30", "10:30", "11:30", "12:30", "13:30", "14:30", "15:30", "16:30", "17:30", "18:30", "19:30", "20:30", "21:30"],
+                "003": ["05:00", "06:00", "07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00", "21:00", "22:00"]
+            }
+        },
+        {
+            id: 2,
+            nome: "Centro - Praça da Matriz",
+            lat: -12.8976,
+            lng: -38.3230,
+            endereco: "Praça da Matriz, Centro",
+            linhas: ["001", "002", "834", "872"],
+            horarios: {
+                "001": ["05:05", "06:05", "07:05", "08:05", "09:05", "10:05", "11:05", "12:05", "13:05", "14:05", "15:05", "16:05", "17:05", "18:05", "19:05", "20:05", "21:05"],
+                "002": ["05:35", "06:35", "07:35", "08:35", "09:35", "10:35", "11:35", "12:35", "13:35", "14:35", "15:35", "16:35", "17:35", "18:35", "19:35"]
+            }
+        },
+        {
+            id: 3,
+            nome: "Shopping Lauro de Freitas",
+            lat: -12.8922,
+            lng: -38.3194,
+            endereco: "Av. Santos Dumont, 1000 - Centro",
+            linhas: ["834", "872", "873", "001", "002"],
+            horarios: {
+                "834": ["05:08", "05:38", "06:08", "06:38", "07:08", "07:38", "08:08", "08:38", "09:08", "09:38", "10:08", "10:38", "11:08", "11:38", "12:08", "12:38", "13:08", "13:38", "14:08", "14:38", "15:08", "15:38", "16:08", "16:38", "17:08", "17:38", "18:08", "18:38", "19:08", "19:38"],
+                "001": ["05:10", "06:10", "07:10", "08:10", "09:10", "10:10", "11:10", "12:10", "13:10", "14:10", "15:10", "16:10", "17:10", "18:10", "19:10", "20:10"]
+            }
+        },
+        {
+            id: 4,
+            nome: "Vilas do Atlântico (Portaria)",
+            lat: -12.8766,
+            lng: -38.2867,
+            endereco: "Estrada do Coco, Vilas do Atlântico",
+            linhas: ["879", "002", "834"],
+            horarios: {
+                "879": ["05:20", "05:50", "06:20", "06:50", "07:20", "07:50", "08:20", "08:50", "09:20", "09:50", "10:20", "10:50", "11:20", "11:50", "12:20", "12:50", "13:20", "13:50", "14:20", "14:50", "15:20", "15:50", "16:20", "16:50", "17:20", "17:50", "18:20", "18:50", "19:20", "19:50"],
+                "002": ["05:45", "06:45", "07:45", "08:45", "09:45", "10:45", "11:45", "12:45", "13:45", "14:45", "15:45", "16:45", "17:45", "18:45"]
+            }
+        },
+        {
+            id: 5,
+            nome: "Praia do Flamengo / Ipitanga",
+            lat: -12.8998,
+            lng: -38.3005,
+            endereco: "Av. Praia do Flamengo, Vilas do Atlântico",
+            linhas: ["834", "879"],
+            horarios: {
+                "834": ["05:15", "05:45", "06:15", "06:45", "07:15", "07:45", "08:15", "08:45", "09:15", "09:45", "10:15", "10:45", "11:15", "11:45", "12:15", "12:45", "13:15", "13:45", "14:15", "14:45", "15:15", "15:45", "16:15", "16:45", "17:15", "17:45", "18:15", "18:45", "19:15", "19:45"],
+                "879": ["05:30", "06:00", "06:30", "07:00", "07:30", "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00", "17:30", "18:00", "18:30", "19:00"]
+            }
+        },
+        {
+            id: 6,
+            nome: "Aeroporto de Salvador (próximo)",
+            lat: -12.9110,
+            lng: -38.3318,
+            endereco: "Av. Dep. Luís Eduardo Magalhães, São Cristóvão",
+            linhas: ["003", "834"],
+            horarios: {
+                "003": ["05:20", "06:20", "07:20", "08:20", "09:20", "10:20", "11:20", "12:20", "13:20", "14:20", "15:20", "16:20", "17:20", "18:20", "19:20"],
+                "834": ["05:25", "05:55", "06:25", "06:55", "07:25", "07:55", "08:25", "08:55", "09:25", "09:55", "10:25", "10:55", "11:25", "11:55", "12:25", "12:55", "13:25", "13:55", "14:25", "14:55", "15:25", "15:55", "16:25", "16:55", "17:25", "17:55", "18:25", "18:55", "19:25", "19:55"]
+            }
+        },
+        {
+            id: 7,
+            nome: "Estrada do Coco (Bairro do Caji)",
+            lat: -12.8833,
+            lng: -38.3008,
+            endereco: "BA-099, Caji",
+            linhas: ["879", "834", "880"],
+            horarios: {
+                "879": ["05:25", "05:55", "06:25", "06:55", "07:25", "07:55", "08:25", "08:55", "09:25", "09:55", "10:25", "10:55", "11:25", "11:55", "12:25", "12:55", "13:25", "13:55", "14:25", "14:55", "15:25", "15:55", "16:25", "16:55", "17:25", "17:55", "18:25", "18:55"],
+                "880": ["05:15", "05:45", "06:15", "06:45", "07:15", "07:45", "08:15", "08:45", "09:15", "09:45", "10:15", "10:45", "11:15", "11:45", "12:15", "12:45", "13:15", "13:45", "14:15", "14:45", "15:15", "15:45", "16:15", "16:45", "17:15", "17:45", "18:15", "18:45"]
+            }
+        },
+        {
+            id: 8,
+            nome: "CAPI - Centro Administrativo",
+            lat: -12.8888,
+            lng: -38.3147,
+            endereco: "Av. ACM, Centro",
+            linhas: ["001", "003", "873"],
+            horarios: {
+                "001": ["05:12", "06:12", "07:12", "08:12", "09:12", "10:12", "11:12", "12:12", "13:12", "14:12", "15:12", "16:12", "17:12"],
+                "003": ["05:25", "06:25", "07:25", "08:25", "09:25", "10:25", "11:25", "12:25", "13:25", "14:25", "15:25", "16:25", "17:25"]
+            }
+        },
+        {
+            id: 9,
+            nome: "Bairro do Centro (Praça dos Trabalhadores)",
+            lat: -12.8936,
+            lng: -38.3210,
+            endereco: "Praça dos Trabalhadores, Centro",
+            linhas: ["872", "873", "880"],
+            horarios: {
+                "872": ["05:15", "05:55", "06:35", "07:15", "07:55", "08:35", "09:15", "09:55", "10:35", "11:15", "11:55", "12:35", "13:15", "13:55", "14:35"],
+                "873": ["05:20", "05:50", "06:20", "06:50", "07:20", "07:50", "08:20", "08:50", "09:20", "09:50", "10:20", "10:50", "11:20", "11:50", "12:20", "12:50", "13:20", "13:50"]
+            }
+        },
+        {
+            id: 10,
+            nome: "Portão / Bairro do Portão",
+            lat: -12.9032,
+            lng: -38.3340,
+            endereco: "BA-526, Portão",
+            linhas: ["872", "873", "880", "003"],
+            horarios: {
+                "872": ["05:20", "06:00", "06:40", "07:20", "08:00", "08:40", "09:20", "10:00", "10:40", "11:20", "12:00", "12:40", "13:20", "14:00", "14:40", "15:20"],
+                "003": ["05:30", "06:30", "07:30", "08:30", "09:30", "10:30", "11:30", "12:30", "13:30", "14:30", "15:30", "16:30"]
+            }
+        },
+        {
+            id: 11,
+            nome: "Itinga (próx. Posto BR)",
+            lat: -12.9105,
+            lng: -38.3402,
+            endereco: "BA-526, Itinga",
+            linhas: ["872", "873", "880"],
+            horarios: {
+                "872": ["05:25", "06:05", "06:45", "07:25", "08:05", "08:45", "09:25", "10:05", "10:45", "11:25", "12:05", "12:45", "13:25", "14:05", "14:45", "15:25"]
+            }
+        },
+        {
+            id: 12,
+            nome: "Bairro de Vida Nova",
+            lat: -12.8860,
+            lng: -38.3090,
+            endereco: "Rua Principal, Vida Nova",
+            linhas: ["001", "002"],
+            horarios: {
+                "001": ["05:15", "06:15", "07:15", "08:15", "09:15", "10:15", "11:15", "12:15", "13:15", "14:15", "15:15", "16:15", "17:15", "18:15"]
+            }
+        }
+    ];
+
+    const linhasInfo = {
+        "001": { nome: "Terminal ⇄ Centro (Circular)", cor: "#e74c3c", descricao: "Linha circular que liga o Terminal Rodoviário ao Centro de Lauro de Freitas, passando pelo CAPI e bairros centrais." },
+        "002": { nome: "Terminal ⇄ Vilas do Atlântico", cor: "#3498db", descricao: "Conecta o Terminal ao bairro Vilas do Atlântico via Estrada do Coco." },
+        "003": { nome: "Terminal ⇄ Aeroporto (via Portão)", cor: "#2ecc71", descricao: "Liga o Terminal ao Aeroporto Internacional de Salvador, passando pelo Portão." },
+        "834": { nome: "Lauro de Freitas ⇄ Praia do Flamengo", cor: "#f39c12", descricao: "Linha intermunicipal que vai do Centro de Lauro de Freitas até a Praia do Flamengo." },
+        "872": { nome: "Lauro de Freitas ⇄ Lapa (via Portão)", cor: "#9b59b6", descricao: "Linha intermunicipal que liga Lauro de Freitas à Lapa em Salvador, via BR-324." },
+        "873": { nome: "Lauro de Freitas ⇄ Lapa (Via Estrada do Coco)", cor: "#1abc9c", descricao: "Linha intermunicipal alternativa que liga Lauro de Freitas à Lapa pela Estrada do Coco." },
+        "879": { nome: "Vilas do Atlântico ⇄ Lapa", cor: "#e67e22", descricao: "Linha intermunicipal direta de Vilas do Atlântico para a Lapa." },
+        "880": { nome: "Lauro de Freitas ⇄ Lapa (Direta)", cor: "#2980b9", descricao: "Linha intermunicipal expressa Lauro de Freitas - Lapa." }
+    };
+
+    // Rotas (coordenadas das polylines)
+    const rotasCoords = {
+        "001": [
+            [-12.8956, -38.3258], // Terminal
+            [-12.8936, -38.3210], // Praça dos Trabalhadores
+            [-12.8976, -38.3230], // Praça da Matriz
+            [-12.8922, -38.3194], // Shopping
+            [-12.8888, -38.3147], // CAPI
+            [-12.8860, -38.3090], // Vida Nova
+            [-12.8888, -38.3147], // CAPI
+            [-12.8922, -38.3194], // Shopping
+            [-12.8956, -38.3258]  // Terminal
+        ],
+        "002": [
+            [-12.8956, -38.3258], // Terminal
+            [-12.8922, -38.3194], // Shopping
+            [-12.8976, -38.3230], // Praça da Matriz
+            [-12.8833, -38.3008], // Caji
+            [-12.8766, -38.2867], // Vilas do Atlântico
+            [-12.8766, -38.2867], // Retorno
+            [-12.8833, -38.3008],
+            [-12.8956, -38.3258]  // Terminal
+        ],
+        "003": [
+            [-12.8956, -38.3258], // Terminal
+            [-12.8888, -38.3147], // CAPI
+            [-12.8922, -38.3194], // Shopping
+            [-12.9032, -38.3340], // Portão
+            [-12.9105, -38.3402], // Itinga
+            [-12.9110, -38.3318], // Aeroporto
+            [-12.9105, -38.3402],
+            [-12.9032, -38.3340],
+            [-12.8956, -38.3258]  // Terminal
+        ],
+        "834": [
+            [-12.8956, -38.3258], // Terminal
+            [-12.8922, -38.3194], // Shopping
+            [-12.8833, -38.3008], // Caji
+            [-12.8998, -38.3005], // Praia do Flamengo
+            [-12.8766, -38.2867], // Vilas
+            [-12.8833, -38.3008],
+            [-12.8922, -38.3194],
+            [-12.9110, -38.3318], // Aeroporto
+            [-12.8956, -38.3258]  // Terminal
+        ],
+        "872": [
+            [-12.8956, -38.3258], // Terminal
+            [-12.8922, -38.3194], // Shopping
+            [-12.8936, -38.3210], // Praça dos Trabalhadores
+            [-12.9032, -38.3340], // Portão
+            [-12.9105, -38.3402]  // Itinga (sentido SSA)
+        ],
+        "873": [
+            [-12.8956, -38.3258], // Terminal
+            [-12.8922, -38.3194], // Shopping
+            [-12.8936, -38.3210], // Praça dos Trabalhadores
+            [-12.8888, -38.3147], // CAPI
+            [-12.8833, -38.3008], // Caji
+            [-12.8766, -38.2867]  // Vilas (sentido SSA)
+        ],
+        "879": [
+            [-12.8766, -38.2867], // Vilas
+            [-12.8833, -38.3008], // Caji
+            [-12.8998, -38.3005]  // Praia do Flamengo
+        ],
+        "880": [
+            [-12.8956, -38.3258], // Terminal
+            [-12.8936, -38.3210], // Praça dos Trabalhadores
+            [-12.9105, -38.3402]  // Itinga (sentido SSA)
+        ]
+    };
+
+    // ============================================================
+    //  INICIALIZAÇÃO DO MAPA
+    // ============================================================
+
+    let map;
+    let markers = [];
+    let polylines = [];
+    let activeLinha = null;
+    let mapType = 'mapa';
+
+    function initMap() {
+        map = L.map('map', {
+            center: [-12.894, -38.318],
+            zoom: 14,
+            zoomControl: true
+        });
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
+
+        adicionarMarcadores();
+        renderizarPainelRotas();
+    }
+
+    function trocarMapa(tipo) {
+        mapType = tipo;
+        document.getElementById('btn-mapa').classList.toggle('ativo', tipo === 'mapa');
+        document.getElementById('btn-satelite').classList.toggle('ativo', tipo === 'satelite');
+
+        map.eachLayer(layer => {
+            if (layer instanceof L.TileLayer) {
+                map.removeLayer(layer);
+            }
+        });
+
+        if (tipo === 'mapa') {
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap',
+                maxZoom: 19
+            }).addTo(map);
+        } else {
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: '© Esri',
+                maxZoom: 19
+            }).addTo(map);
+        }
+    }
+
+    // ============================================================
+    //  MARCADORES
+    // ============================================================
+
+    function adicionarMarcadores() {
+        pontosOnibus.forEach(ponto => {
+            const icon = L.divIcon({
+                className: 'marcador-onibus',
+                html: `<div class="ponto-marker">🚏</div>`,
+                iconSize: [36, 36],
+                iconAnchor: [18, 36],
+                popupAnchor: [0, -40]
+            });
+
+            const marker = L.marker([ponto.lat, ponto.lng], { icon }).addTo(map);
+
+            // Popup com informações
+            let horariosHtml = '<div class="popup-horarios">';
+            ponto.linhas.forEach(linha => {
+                const info = linhasInfo[linha];
+                const cor = info ? info.cor : '#333';
+                const h = ponto.horarios[linha];
+                if (h) {
+                    const horariosStr = h.slice(0, 5).join(', ') + (h.length > 5 ? '...' : '');
+                    horariosHtml += `
+                        <div class="popup-linha" style="border-left: 4px solid ${cor}; padding-left: 8px; margin-bottom: 8px;">
+                            <strong style="color:${cor};">Linha ${linha}</strong> - ${info ? info.nome : ''}<br>
+                            <small>🕐 ${horariosStr}</small>
+                        </div>`;
+                }
+            });
+            horariosHtml += '</div>';
+
+            const popupContent = `
+                <div class="popup-conteudo">
+                    <h3 style="margin: 0 0 4px 0; color: #00114b;">${ponto.nome}</h3>
+                    <p style="margin: 0 0 8px 0; font-size: 12px; color: #666;">📍 ${ponto.endereco}</p>
+                    ${horariosHtml}
+                    <button onclick="verTodasHorarios(${ponto.id})" class="btn-ver-tudo">Ver horários completos</button>
+                </div>
+            `;
+
+            marker.bindPopup(popupContent, { maxWidth: 320, className: 'popup-custom' });
+            marker.pontoId = ponto.id;
+            markers.push(marker);
+
+            // Open popup on click
+            marker.on('click', () => {
+                marker.openPopup();
+            });
+        });
+    }
+
+    function verTodasHorarios(pontoId) {
+        const ponto = pontosOnibus.find(p => p.id === pontoId);
+        if (!ponto) return;
+
+        let html = `<div style="max-height: 400px; overflow-y: auto;">`;
+        html += `<h3 style="color: #00114b; margin: 0 0 10px 0;">${ponto.nome}</h3>`;
+        html += `<p style="font-size: 12px; color: #666; margin: 0 0 12px 0;">📍 ${ponto.endereco}</p>`;
+
+        ponto.linhas.forEach(linha => {
+            const info = linhasInfo[linha];
+            const cor = info ? info.cor : '#333';
+            const h = ponto.horarios[linha];
+            if (h) {
+                html += `<div style="border-left: 4px solid ${cor}; padding-left: 10px; margin-bottom: 12px;">`;
+                html += `<strong style="color:${cor};">🚌 Linha ${linha}</strong> - ${info ? info.nome : ''}<br>`;
+                html += `<span style="font-size: 13px;">🕐 ${h.join(' | ')}</span>`;
+                html += `</div>`;
+            }
+        });
+
+        html += `</div>`;
+
+        // Cria um popup maior
+        const popup = L.popup({ maxWidth: 400, maxHeight: 500, className: 'popup-horarios-completo' })
+            .setLatLng([ponto.lat, ponto.lng])
+            .setContent(html)
+            .openOn(map);
+    }
+
+    // ============================================================
+    //  ROTAS (POLYLINES)
+    // ============================================================
+
+    function toggleRota(linhaId) {
+        // Remove polyline anterior se existir e for a mesma
+        const existingPoly = polylines.find(p => p.linhaId === linhaId);
+        if (existingPoly) {
+            map.removeLayer(existingPoly.polyline);
+            polylines = polylines.filter(p => p.linhaId !== linhaId);
+            activeLinha = null;
+            document.querySelectorAll('.rota-item').forEach(el => el.classList.remove('ativa'));
+            return;
+        }
+
+        // Remove todas as polylines atuais
+        polylines.forEach(p => map.removeLayer(p.polyline));
+        polylines = [];
+        activeLinha = null;
+        document.querySelectorAll('.rota-item').forEach(el => el.classList.remove('ativa'));
+
+        // Adiciona nova rota
+        const coords = rotasCoords[linhaId];
+        const info = linhasInfo[linhaId];
+        if (!coords || !info) return;
+
+        const polyline = L.polyline(coords, {
+            color: info.cor,
+            weight: 4,
+            opacity: 0.8,
+            dashArray: null
+        }).addTo(map);
+
+        // Adiciona setas indicando direção
+        polyline.bindPopup(`
+            <div style="text-align: center;">
+                <strong style="color:${info.cor}; font-size: 16px;">Linha ${linhaId}</strong><br>
+                <span>${info.nome}</span><br>
+                <small>${info.descricao}</small>
+            </div>
+        `);
+
+        polylines.push({ linhaId, polyline });
+        activeLinha = linhaId;
+
+        // Destaca item na lista
+        document.getElementById(`rota-${linhaId}`)?.classList.add('ativa');
+
+        // Ajusta zoom para mostrar a rota
+        map.fitBounds(polyline.getBounds(), { padding: [50, 50] });
+    }
+
+    function mostrarTodasRotas() {
+        // Se já há rotas ativas, limpa
+        if (polylines.length > 0) {
+            polylines.forEach(p => map.removeLayer(p.polyline));
+            polylines = [];
+            activeLinha = null;
+            document.querySelectorAll('.rota-item').forEach(el => el.classList.remove('ativa'));
+            map.setView([-12.894, -38.318], 14);
+            return;
+        }
+
+        // Mostra todas as rotas
+        Object.keys(rotasCoords).forEach(linhaId => {
+            const coords = rotasCoords[linhaId];
+            const info = linhasInfo[linhaId];
+            if (!coords || !info) return;
+
+            const polyline = L.polyline(coords, {
+                color: info.cor,
+                weight: 3,
+                opacity: 0.5
+            }).addTo(map);
+
+            polylines.push({ linhaId, polyline });
+        });
+
+        document.querySelectorAll('.rota-item').forEach(el => el.classList.add('ativa'));
+    }
+
+    // ============================================================
+    //  PAINEL DE ROTAS
+    // ============================================================
+
+    function renderizarPainelRotas() {
+        const container = document.getElementById('painel-conteudo');
+        let html = `<button class="btn-mostrar-todas" onclick="mostrarTodasRotas()">👁️ Mostrar / Ocultar Todas</button>`;
+        html += `<div class="lista-rotas">`;
+
+        Object.keys(linhasInfo).sort().forEach(linhaId => {
+            const info = linhasInfo[linhaId];
+            html += `
+                <div class="rota-item" id="rota-${linhaId}" onclick="toggleRota('${linhaId}')">
+                    <span class="rota-cor" style="background:${info.cor};"></span>
+                    <div class="rota-info">
+                        <strong>Linha ${linhaId}</strong>
+                        <small>${info.nome}</small>
+                    </div>
+                    <span class="rota-toggle">+</span>
+                </div>
+            `;
+        });
+
+        html += `</div>`;
+        container.innerHTML = html;
+    }
+
+    function togglePainel() {
+        const conteudo = document.getElementById('painel-conteudo');
+        const seta = document.getElementById('seta-painel');
+        conteudo.classList.toggle('aberto');
+        seta.textContent = conteudo.classList.contains('aberto') ? '▲' : '▼';
+    }
+
+    // ============================================================
+    //  BUSCA DE LOCAIS
+    // ============================================================
+
+    function buscarLocal() {
+        const query = document.getElementById('search-input').value.toLowerCase().trim();
+        if (!query) return;
+
+        // Procura nos pontos
+        const encontrados = pontosOnibus.filter(p => 
+            p.nome.toLowerCase().includes(query) || 
+            p.endereco.toLowerCase().includes(query) ||
+            p.linhas.some(l => l.includes(query))
+        );
+
+        if (encontrados.length === 0) {
+            alert('Nenhum ponto encontrado para: ' + query);
+            return;
+        }
+
+        // Vai para o primeiro resultado
+        const ponto = encontrados[0];
+        map.setView([ponto.lat, ponto.lng], 16);
+
+        // Abre popup
+        markers.forEach(m => {
+            if (m.pontoId === ponto.id) {
+                m.openPopup();
+            }
+        });
+    }
+
+   
+    
+
+    // ============================================================
+    //  INICIALIZAÇÃO
+    // ============================================================
+
+    document.addEventListener('DOMContentLoaded', function() {
+        initMap();
+
+        // Chat mensagem inicial
+        const painel = document.getElementById('chat-messages');
+        const div = document.createElement('div');
+        div.className = 'msg-bot';
+        div.innerText = "🤖 Bot: Olá! Como posso ajudar?";
+        painel.appendChild(div);
+
+        document.getElementById('user-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') enviarMensagem();
+        });
+
+        // Enter na busca
+        document.getElementById('search-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') buscarLocal();
+        });
+
+        // Abre painel por padrão
+        document.getElementById('painel-conteudo').classList.add('aberto');
+    });
+
+</script>
+
+<style>
+    /* ===== ESTILOS GLOBAIS (MESMOS DO INDEX) ===== */
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background-color: #00114b;
+        min-height: 100vh;
+    }
+
+    .logo {
+        display: block;
+        width: min(70%, 600px);
+        height: auto;
+        margin: 20px auto 20px;
+    }
+
+    #menu-toggle{
+        display: none;
+    }
+    .menu-btn{
+        background-color: #00114b;
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        width: 30px;
+        height: 22px;
+        cursor: pointer;
+        z-index: 1002;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .menu-btn span{
+        display: block;
+        height: 3px;
+        width: 100%;
+        background: #fff;
+        border-radius: 3px;
+        transition: 0.3s;
+    }
+    .slide-menu{
+        position: fixed;
+        top: 0;
+        left: -250px;
+        width: 250px;
+        height: 100%;
+        background: #00114b;
+        color: #fff;
+        transition: left 0.3s ease;
+        padding-top: 60px;
+        z-index: 1001;
+    }
+    #menu-toggle:checked ~ .slide-menu::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 70px;
+        background: #00114b;
+        z-index: 1;
+    }
+    .slide-menu ul, .slide-menu li{
+        padding: 15px 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        text-decoration: none;
+        outline: none;
+        list-style: none;
+    }
+    .slide-menu ul:hover, .slide-menu li:hover{
+        cursor: pointer;
+    }
+    .overlay{
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.4);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+        z-index: 1000;
+    }
+    #menu-toggle:checked ~ .slide-menu{
+        left:0;
+    }
+    #menu-toggle:checked ~ .overlay{
+        opacity: 1;
+        pointer-events: auto;
+    }
+    #menu-toggle:checked + .menu-btn span:nth-child(1){
+        transform: rotate(45deg) translateY(13px);
+        background: #fff;
+    }
+    #menu-toggle:checked + .menu-btn span:nth-child(2){
+        opacity: 0;
+    }
+    #menu-toggle:checked + .menu-btn span:nth-child(3){
+        transform: rotate(-45deg) translateY(-13px);
+        background: #fff;
+    }
+
+    .slide-menu button {
+        background-color: #00114b;
+        border: none;
+        outline: none;
+        color: white;
+        padding: 10px 20px;
+        text-align: center;
+        text-decoration: none;
+        display: inline-block;
+        font-size: 16px;
+        margin: 4px 2px;
+        cursor: pointer;
+        border-radius: 4px;
+    }
+    .slide-menu a {
+        text-decoration: none;
+    }
+
+   
+
+    /* ===== ESTILOS DO MAPA ===== */
+    .mapa-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 20px 100px;
+    }
+
+    .mapa-header {
+        text-align: center;
+        padding: 20px 0 10px;
+    }
+
+    .mapa-header h1 {
+        color: #fff;
+        font-size: 1.8em;
+        margin-bottom: 6px;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .subtitulo {
+        color: rgba(255,255,255,0.7);
+        font-size: 0.95em;
+    }
+
+    /* Controles do mapa */
+    .mapa-controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+    }
+
+    .search-box {
+        flex: 1;
+        display: flex;
+        gap: 8px;
+        min-width: 250px;
+    }
+
+    .search-box input {
+        flex: 1;
+        padding: 10px 16px;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        outline: none;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    .search-btn {
+        padding: 10px 18px;
+        background: #8eb773;
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: background 0.2s;
+        white-space: nowrap;
+    }
+    .search-btn:hover {
+        background: #7da863;
+    }
+
+    .view-toggle {
+        display: flex;
+        gap: 6px;
+    }
+
+    .view-btn {
+        padding: 10px 16px;
+        background: rgba(255,255,255,0.15);
+        color: #fff;
+        border: 1px solid rgba(255,255,255,0.3);
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 13px;
+        transition: all 0.2s;
+    }
+    .view-btn:hover {
+        background: rgba(255,255,255,0.25);
+    }
+    .view-btn.ativo {
+        background: #8eb773;
+        border-color: #8eb773;
+        color: #fff;
+    }
+
+    /* Mapa */
+    #map {
+        width: 100%;
+        height: 480px;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        z-index: 1;
+        margin-bottom: 15px;
+    }
+
+    /* Popup customizado */
+    .popup-conteudo {
+        font-family: Arial, sans-serif;
+    }
+    .popup-horarios {
+        max-height: 180px;
+        overflow-y: auto;
+        margin: 8px 0;
+    }
+    .popup-linha {
+        font-size: 13px;
+    }
+    .btn-ver-tudo {
+        width: 100%;
+        padding: 8px;
+        background: #00114b;
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 12px;
+        margin-top: 4px;
+        transition: opacity 0.2s;
+    }
+    .btn-ver-tudo:hover {
+        opacity: 0.85;
+    }
+
+    .marcador-onibus {
+        background: none;
+        border: none;
+    }
+    .ponto-marker {
+        font-size: 28px;
+        line-height: 1;
+        text-align: center;
+        filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
+        cursor: pointer;
+        transition: transform 0.2s;
+    }
+    .ponto-marker:hover {
+        transform: scale(1.15);
+    }
+
+    /* Painel de rotas */
+    .painel-rotas {
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        overflow: hidden;
+    }
+
+    .painel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px 20px;
+        background: #00114b;
+        color: #fff;
+        cursor: pointer;
+        user-select: none;
+    }
+    .painel-header h3 {
+        font-size: 1em;
+    }
+    .seta-painel {
+        font-size: 14px;
+        transition: transform 0.3s;
+    }
+
+    .painel-conteudo {
+        padding: 15px 20px;
+        display: none;
+        max-height: 350px;
+        overflow-y: auto;
+    }
+    .painel-conteudo.aberto {
+        display: block;
+    }
+
+    .btn-mostrar-todas {
+        width: 100%;
+        padding: 10px;
+        background: #8eb773;
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: bold;
+        margin-bottom: 12px;
+        transition: background 0.2s;
+    }
+    .btn-mostrar-todas:hover {
+        background: #7da863;
+    }
+
+    .lista-rotas {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 8px;
+    }
+
+    .rota-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        background: #f8f8f8;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: 2px solid transparent;
+    }
+    .rota-item:hover {
+        background: #eef;
+        transform: translateX(3px);
+    }
+    .rota-item.ativa {
+        border-color: #00114b;
+        background: #e8eaff;
+    }
+
+    .rota-cor {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .rota-info {
+        flex: 1;
+    }
+    .rota-info strong {
+        display: block;
+        font-size: 14px;
+        color: #333;
+    }
+    .rota-info small {
+        display: block;
+        font-size: 11px;
+        color: #888;
+        margin-top: 2px;
+    }
+
+    .rota-toggle {
+        font-size: 18px;
+        color: #00114b;
+        font-weight: bold;
+    }
+
+    /* Popup horários completo */
+    .popup-horarios-completo .leaflet-popup-content-wrapper {
+        border-radius: 12px;
+    }
+    .popup-horarios-completo .leaflet-popup-content {
+        margin: 15px 20px;
+    }
+
+    /* Responsividade */
+    @media (max-width: 768px) {
+        .logo {
+            width: min(80%, 300px);
+            margin: 15px auto 15px;
+        }
+        .mapa-header h1 {
+            font-size: 1.3em;
+        }
+        .mapa-controls {
+            flex-direction: column;
+        }
+        .search-box {
+            width: 100%;
+            min-width: auto;
+        }
+        .view-toggle {
+            width: 100%;
+            justify-content: center;
+        }
+        #map {
+            height: 350px;
+        }
+        #chat-panel {
+            width: calc(100% - 32px);
+            right: 16px;
+            bottom: 16px;
+            max-height: 440px;
+        }
+        .lista-rotas {
+            grid-template-columns: 1fr;
+        }
+        .painel-conteudo {
+            max-height: 250px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        #map {
+            height: 280px;
+        }
+        .mapa-container {
+            padding: 0 10px 80px;
+        }
+        .mapa-header h1 {
+            font-size: 1.1em;
+        }
+    }
+
+    /* Scrollbar customizada */
+    .painel-conteudo::-webkit-scrollbar,
+    .popup-horarios::-webkit-scrollbar {
+        width: 6px;
+    }
+    .painel-conteudo::-webkit-scrollbar-track,
+    .popup-horarios::-webkit-scrollbar-track {
+        background: #f0f0f0;
+        border-radius: 3px;
+    }
+    .painel-conteudo::-webkit-scrollbar-thumb,
+    .popup-horarios::-webkit-scrollbar-thumb {
+        background: #ccc;
+        border-radius: 3px;
+    }
+    .painel-conteudo::-webkit-scrollbar-thumb:hover,
+    .popup-horarios::-webkit-scrollbar-thumb:hover {
+        background: #aaa;
+    }
+</style>
+</body>
+</html>
